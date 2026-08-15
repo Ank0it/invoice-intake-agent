@@ -6,9 +6,9 @@ from app.models.schemas import RoutingResult
 
 class DocumentRouter:
     def __init__(self):
-        self.api_key = settings.llm_api_key
-        self.base_url = settings.llm_base_url.rstrip("/")
-        self.model = settings.llm_model
+        self.api_key = settings.zhipuai_api_key
+        self.base_url = settings.zhipuai_base_url.rstrip("/")
+        self.model = settings.zhipuai_model
         self.prompt = self._load_prompt()
 
     def _load_prompt(self) -> str:
@@ -17,7 +17,7 @@ class DocumentRouter:
 
     async def route(self, document_text: str) -> RoutingResult:
         if not self.api_key:
-            raise RuntimeError("LLM_API_KEY is not configured")
+            raise RuntimeError("ZHIPUAI_API_KEY is not configured")
 
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
