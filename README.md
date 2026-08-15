@@ -59,6 +59,22 @@ Filed Record
 - **n8n Integration** (`app/integrations/n8n.py`) -- Webhook client for filing
 - **Orchestrator** (`app/services/orchestrator.py`) -- Ties the pipeline together
 
+## LLM Provider
+
+The system uses **ZhipuAI GLM-4.5** via its OpenAI-compatible API.
+
+```
+ZhipuAI / GLM-4.5
+        ↓
+Router / Invoice Specialist
+        ↓
+Pydantic structured output
+        ↓
+Deterministic validation
+        ↓
+n8n filing
+```
+
 ## Routing
 
 The router receives extracted document text and asks the LLM to classify it.
@@ -252,19 +268,45 @@ pip install -r requirements.txt
 
 # Configure environment
 cp .env.example .env
-# Edit .env with your API keys and n8n webhook URL
+# Edit .env and set ZHIPUAI_API_KEY to your ZhipuAI key
 
 # Run the API
 uvicorn app.main:app --reload
 ```
 
+## OCR Setup
+
+The application uses `pytesseract` for OCR on image files (`.png`, `.jpg`, `.jpeg`).
+
+`pytesseract` requires the **Tesseract OCR executable** to be installed on the host machine.
+
+### Windows
+
+1. Download the installer from [UB-Mannheim/tesseract](https://github.com/UB-Mannheim/tesseract/wiki).
+2. Install it (default path is usually `C:\Program Files\Tesseract-OCR`).
+3. Add the install directory to your `PATH`, or set the `TESSDATA_PREFIX` environment variable if needed.
+
+### macOS
+
+```bash
+brew install tesseract
+```
+
+### Linux (Debian/Ubuntu)
+
+```bash
+sudo apt-get install tesseract-ocr
+```
+
+Without Tesseract installed, image uploads may fail text extraction and be routed to `needs_review` or rejected.
+
 ## Environment Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `LLM_API_KEY` | API key for the LLM provider | (required) |
-| `LLM_BASE_URL` | Base URL for the LLM API | `https://api.openai.com/v1` |
-| `LLM_MODEL` | Model identifier | `gpt-4o-mini` |
+| `ZHIPUAI_API_KEY` | API key for ZhipuAI | (required) |
+| `ZHIPUAI_BASE_URL` | Base URL for the ZhipuAI API | `https://open.bigmodel.cn/api/paas/v4` |
+| `ZHIPUAI_MODEL` | Model identifier | `glm-4.5` |
 | `N8N_WEBHOOK_URL` | n8n webhook endpoint for filing | (required for filing) |
 | `API_HOST` | Bind host | `0.0.0.0` |
 | `API_PORT` | Bind port | `8000` |
@@ -278,16 +320,29 @@ uvicorn app.main:app --reload
 
 ### Manual Test Flow
 
-1. Upload `tests/fixtures/clean_invoice.pdf`
+1. Create `.env` from `.env.example` and set `ZHIPUAI_API_KEY` to your ZhipuAI key.
+2. Start the API: `uvicorn app.main:app --reload`
+3. Open `http://localhost:8000/docs`
+4. Upload `tests/fixtures/clean_invoice.pdf`
    - Expected: `routing_status: accepted`, `validation: valid`, `filing: filed` (if n8n is configured)
-2. Upload `tests/fixtures/receipt_lookalike.pdf`
+5. Upload `tests/fixtures/receipt_lookalike.pdf`
    - Expected: `routing_status: rejected`, `filing: not_filed`
-3. Upload `tests/fixtures/missing_invoice_number.pdf`
+6. Upload `tests/fixtures/missing_invoice_number.pdf`
    - Expected: `validation: needs_review`, `missing_fields` includes `invoice_number`
-4. Upload `tests/fixtures/wrong_total_invoice.pdf`
+7. Upload `tests/fixtures/wrong_total_invoice.pdf`
    - Expected: `validation: needs_review`, arithmetic error
-5. Upload `tests/fixtures/blurry_invoice.png`
+8. Upload `tests/fixtures/blurry_invoice.png`
    - Expected: `validation: needs_review` (missing fields)
+
+### End-to-End with n8n
+
+1. In n8n, create a new workflow with a **Webhook** trigger (POST, path `/invoice-filing`).
+2. Add a destination node (e.g. **Google Sheets**) and map the webhook body fields.
+3. Activate the workflow and copy the webhook URL.
+4. Set `N8N_WEBHOOK_URL` in `.env` to the copied webhook URL.
+5. Restart the API if needed.
+6. Upload `tests/fixtures/clean_invoice.pdf` via Swagger.
+7. Confirm the response shows `filing: filed` and the record appears in your destination.
 
 ## Tests
 
