@@ -8,9 +8,9 @@ class TestRouter:
     @pytest.mark.asyncio
     async def test_clean_invoice_is_accepted(self):
         with patch("app.agents.router.settings") as mock_settings:
-            mock_settings.llm_api_key = "test-key"
-            mock_settings.llm_base_url = "https://api.openai.com/v1"
-            mock_settings.llm_model = "gpt-4o-mini"
+            mock_settings.zhipuai_api_key = "test-key"
+            mock_settings.zhipuai_base_url = "https://open.bigmodel.cn/api/paas/v4"
+            mock_settings.zhipuai_model = "glm-4.5"
             router = DocumentRouter()
             mock_response_data = {
                 "choices": [{"message": {"content": '{"document_type": "invoice", "status": "accepted", "reason": null}'}}]
@@ -34,9 +34,9 @@ class TestRouter:
     @pytest.mark.asyncio
     async def test_receipt_is_rejected(self):
         with patch("app.agents.router.settings") as mock_settings:
-            mock_settings.llm_api_key = "test-key"
-            mock_settings.llm_base_url = "https://api.openai.com/v1"
-            mock_settings.llm_model = "gpt-4o-mini"
+            mock_settings.zhipuai_api_key = "test-key"
+            mock_settings.zhipuai_base_url = "https://open.bigmodel.cn/api/paas/v4"
+            mock_settings.zhipuai_model = "glm-4.5"
             router = DocumentRouter()
             mock_response_data = {
                 "choices": [{"message": {"content": '{"document_type": "unknown", "status": "rejected", "reason": "unsupported_document_type"}'}}]
@@ -60,9 +60,9 @@ class TestRouter:
     @pytest.mark.asyncio
     async def test_random_pdf_is_rejected(self):
         with patch("app.agents.router.settings") as mock_settings:
-            mock_settings.llm_api_key = "test-key"
-            mock_settings.llm_base_url = "https://api.openai.com/v1"
-            mock_settings.llm_model = "gpt-4o-mini"
+            mock_settings.zhipuai_api_key = "test-key"
+            mock_settings.zhipuai_base_url = "https://open.bigmodel.cn/api/paas/v4"
+            mock_settings.zhipuai_model = "glm-4.5"
             router = DocumentRouter()
             mock_response_data = {
                 "choices": [{"message": {"content": '{"document_type": "unknown", "status": "rejected", "reason": "insufficient_evidence"}'}}]

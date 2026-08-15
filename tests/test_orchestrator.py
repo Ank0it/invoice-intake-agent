@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import AsyncMock
+from pydantic import ValidationError as PydanticValidationError
 from app.models.schemas import InvoiceData, ValidationResult, RoutingResult, FilingResult, ProcessingResponse
 from app.services.orchestrator import Orchestrator
 
@@ -176,3 +177,17 @@ class TestOrchestrator:
         assert result.filing.status == "filing_failed"
         assert result.filing.error == "Connection refused"
         orchestrator.n8n.file_invoice.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_malformed_llm_output_requires_review_and_does_not_file(self, orchestrator):
+        orchestrator.router.route.return_value = RoutingResult(
+            document_type="invoice", status="accepted", reason=None
+        )
+        orchestrator.specialist.extract.side_effect = PydanticValidationError.from_exception_data(
+            "InvoiceData", [{"type": "missing", "loc": ("vendor_name",), "msg": "Field required", "input": {}}]
+        )
+
+        result = await orchestrator.process("INVOICE text")
+        assert result.validation.status == "needs_review"
+        assert result.filing.status == "not_filed"
+        orchestrator.n8n.file_invoice.assert_not_called()

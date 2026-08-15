@@ -8,9 +8,9 @@ class TestInvoiceSpecialist:
     @pytest.mark.asyncio
     async def test_extracts_required_fields(self):
         with patch("app.agents.invoice_specialist.settings") as mock_settings:
-            mock_settings.llm_api_key = "test-key"
-            mock_settings.llm_base_url = "https://api.openai.com/v1"
-            mock_settings.llm_model = "gpt-4o-mini"
+            mock_settings.zhipuai_api_key = "test-key"
+            mock_settings.zhipuai_base_url = "https://open.bigmodel.cn/api/paas/v4"
+            mock_settings.zhipuai_model = "glm-4.5"
             specialist = InvoiceSpecialist()
             mock_response_data = {
                 "choices": [{"message": {"content": '{"vendor_name": "Acme Supplies Inc.", "invoice_number": "INV-2024-001", "invoice_date": "2024-06-15", "due_date": "2024-07-15", "currency": "USD", "subtotal": 900.00, "tax": 90.00, "total": 990.00}'}}]
@@ -36,9 +36,9 @@ class TestInvoiceSpecialist:
     @pytest.mark.asyncio
     async def test_returns_null_for_missing_fields(self):
         with patch("app.agents.invoice_specialist.settings") as mock_settings:
-            mock_settings.llm_api_key = "test-key"
-            mock_settings.llm_base_url = "https://api.openai.com/v1"
-            mock_settings.llm_model = "gpt-4o-mini"
+            mock_settings.zhipuai_api_key = "test-key"
+            mock_settings.zhipuai_base_url = "https://open.bigmodel.cn/api/paas/v4"
+            mock_settings.zhipuai_model = "glm-4.5"
             specialist = InvoiceSpecialist()
             mock_response_data = {
                 "choices": [{"message": {"content": '{"vendor_name": "Acme Supplies Inc.", "invoice_number": null, "invoice_date": "2024-06-15", "due_date": null, "currency": "USD", "subtotal": 900.00, "tax": 90.00, "total": 990.00}'}}]
