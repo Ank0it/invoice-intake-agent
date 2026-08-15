@@ -1,5 +1,5 @@
-from pydantic import ValidationError
-from app.models.schemas import InvoiceData, ValidationResult, RoutingResult, FilingResult, ProcessingResponse
+from pydantic import ValidationError as PydanticValidationError
+from app.models.schemas import InvoiceData, ValidationResult, RoutingResult, FilingResult, ProcessingResponse, ValidationError
 from app.agents.router import DocumentRouter
 from app.agents.invoice_specialist import InvoiceSpecialist
 from app.validators.invoice_validator import InvoiceValidator
@@ -26,7 +26,7 @@ class Orchestrator:
 
         try:
             extracted = await self.specialist.extract(document_text)
-        except ValidationError as e:
+        except PydanticValidationError as e:
             return ProcessingResponse(
                 document_type=routing.document_type,
                 routing_status=routing.status,
